@@ -47,20 +47,22 @@ This fork adds the following on top of upstream gitbucket-ci-plugin 1.12.0 (from
 
 ### Per-repository trigger switches
 
-Both lists come from the GitBucket container environment and are read at startup (restart after changing them). They are comma-separated `owner/repo` entries, e.g. `CI_MERGED_ONLY_REPOS=node/studioassistant`.
+From 1.13.0, both switches are available per repository in **Settings → Build**:
 
-- `CI_MERGED_ONLY_REPOS` — listed repositories build only when a pull request is merged:
-  - push builds are skipped before the clone;
-  - PR-open and PR-comment builds are skipped;
-  - pushes to a fork's PR branch are skipped;
-  - merged PRs still build.
-- `CI_RELEASE_REPOS` — listed repositories also build when a release is created:
-  - creating a release from the Releases page or via `POST /api/v3/repos/:owner/:repo/releases` queues one build of the commit the tag points to;
+- **Build only merged pull requests** — pushes, PR creation and comment run words do not queue builds; merging a pull request does. Pushes to a fork's PR branch are skipped too.
+- **Build on release** — creating a release from the Releases page or via `POST /api/v3/repos/:owner/:repo/releases` queues one build of the commit the tag points to:
   - `CI_BUILD_BRANCH` is the tag name and the build target links to `/tree/<tag>`;
   - `CI_RELEASE_TAG` and `CI_RELEASE_NAME` are set for the build, and `CI_COMMIT_BEFORE_SHA` is the tagged commit's first parent;
   - skip words are ignored (an explicit release always builds) and the user who created the release is the build author;
   - editing or deleting a release, and pushing tags, do not trigger builds.
-- A repository can be in both lists: merges and releases each trigger a build.
+  - release metadata is stored with the build result, so Restart and the CircleCI-compatible retry endpoint keep release-triggered build behaviour.
+
+A repository can enable both: merges and releases each trigger a build.
+
+For backward compatibility the container environment allowlists still work and are combined (OR) with the per-repository settings. They are read at startup (restart after changing them) as comma-separated `owner/repo` entries, e.g. `CI_MERGED_ONLY_REPOS=node/studioassistant`:
+
+- `CI_MERGED_ONLY_REPOS` — listed repositories build only when a pull request is merged (same behaviour as "Build only merged pull requests").
+- `CI_RELEASE_REPOS` — listed repositories also build when a release is created (same behaviour as "Build on release").
 
 ### Faster clone and checkout
 

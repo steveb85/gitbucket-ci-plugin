@@ -37,7 +37,9 @@ class CICommitHook extends ReceiveHook
           val beforeSha = Option(command.getOldId).filterNot(_.equals(ObjectId.zeroId)).map(_.name)
 
           loadCIConfig(owner, repository).foreach { buildConfig =>
-            if(buildConfig.skipWordsSeq.find(revCommit.getFullMessage.contains).isEmpty){
+            if(buildConfig.buildOnMergeOnly){
+              logger.info(s"CI: $owner/$repository builds only merged pull requests — skipping push build")
+            } else if(buildConfig.skipWordsSeq.find(revCommit.getFullMessage.contains).isEmpty){
               runBuild(
                 userName            = owner,
                 repositoryName      = repository,
@@ -70,7 +72,8 @@ class CICommitHook extends ReceiveHook
           } yield {
             val isFork = owner != pullreq.userName || repository != pullreq.repositoryName
             // A push to a fork's PR branch still arrives here; don't build it for a merged-only base repo.
-            if(buildConfig.skipWordsSeq.find(revCommit.getFullMessage.contains).isEmpty &&
+            if(!buildConfig.buildOnMergeOnly &&
+               buildConfig.skipWordsSeq.find(revCommit.getFullMessage.contains).isEmpty &&
                buildConfig.allowsBuild(isFork) &&
                !CIUtils.isMergedOnlyRepository(pullreq.userName, pullreq.repositoryName)){
               runBuild(

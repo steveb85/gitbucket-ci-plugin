@@ -76,7 +76,9 @@ class Plugin extends gitbucket.core.plugin.Plugin with CIService with AccountSer
     new Version("1.12.3"),
     new Version("1.12.4"),
     new Version("1.12.5"),
-    new Version("1.12.6")
+    new Version("1.12.6"),
+    new Version("1.13.0",
+      new LiquibaseMigration("update/gitbucket-ci_1.13.0.xml"))
   )
 
   override val assetsMappings = Seq("/ci" -> "/gitbucket/ci/assets")

@@ -222,7 +222,9 @@ class BuildJobThread(queue: LinkedBlockingQueue[BuildJob], threads: LinkedBlocki
             exitCode            = exitValue,
             status              = if(exitValue == 0) JobStatus.Success else JobStatus.Failure,
             buildAuthor         = job.buildAuthor.userName,
-            buildScript         = job.config.buildScript
+            buildScript         = job.config.buildScript,
+            releaseTag          = job.releaseTag,
+            releaseName         = job.releaseName
           ),
           sb.toString,
           loadCISystemConfig()

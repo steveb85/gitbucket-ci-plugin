@@ -53,19 +53,16 @@ class CIReleaseController extends ReleaseController with CIService {
   })
 
   /**
-   * Queues a build of the release's tag when the repository is listed in CI_RELEASE_REPOS.
-   * Never lets a CI failure break release creation.
+   * Queues a build of the release's tag when the repository is listed in CI_RELEASE_REPOS or has
+   * "Build on release" enabled. Never lets a CI failure break release creation.
    */
   private def triggerReleaseBuild(owner: String, repository: String, tag: String, releaseName: String,
                                   loginAccount: Account)(implicit s: Session): Unit = {
-    if(!CIUtils.isReleaseRepository(owner, repository)){
-      return
-    }
     try {
       loadCIConfig(owner, repository) match {
-        case None =>
+        case None if CIUtils.isReleaseRepository(owner, repository) =>
           logger.info(s"CI: release $tag in $owner/$repository skipped — no CI build configuration")
-        case Some(config) =>
+        case Some(config) if CIUtils.isReleaseRepository(owner, repository) || config.buildOnRelease =>
           Using.resource(Git.open(getRepositoryDir(owner, repository))) { git =>
             Option(git.getRepository.resolve(s"refs/tags/$tag")).map { objectId =>
               val revCommit = JGitUtil.getRevCommitFromId(git, objectId)
@@ -91,6 +88,7 @@ class CIReleaseController extends ReleaseController with CIService {
               logger.warn(s"CI: release $tag in $owner/$repository skipped — tag refs/tags/$tag not found")
             }
           }
+        case _ => ()
       }
     } catch {
       case NonFatal(e) =>

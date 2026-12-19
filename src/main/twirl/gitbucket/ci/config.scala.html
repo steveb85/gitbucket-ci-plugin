@@ -83,6 +83,26 @@
                   </div>
                 </label>
               </fieldset>
+              <fieldset class="form-group">
+                <label class="checkbox" for="buildOnMergeOnly">
+                  <input type="checkbox" id="buildOnMergeOnly" name="buildOnMergeOnly"@if(config.exists(_.buildOnMergeOnly)){ checked}/>
+                  Build only merged pull requests
+                  <div class="normal muted">
+                    When enabled, pushing commits, opening pull requests and comment run words do not
+                    trigger builds; only merging a pull request does.
+                  </div>
+                </label>
+              </fieldset>
+              <fieldset class="form-group">
+                <label class="checkbox" for="buildOnRelease">
+                  <input type="checkbox" id="buildOnRelease" name="buildOnRelease"@if(config.exists(_.buildOnRelease)){ checked}/>
+                  Build on release
+                  <div class="normal muted">
+                    When enabled, creating a release triggers a build of the release tag's commit.
+                    The build script receives CI_RELEASE_TAG and CI_RELEASE_NAME.
+                  </div>
+                </label>
+              </fieldset>
             </div>
           </div>
         </div>
