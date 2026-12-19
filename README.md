@@ -37,7 +37,40 @@ In the build script, following environment variables are available:
 - `CI_PULL_REQUEST_SLUG` ("owner/repo" or "")
 - `CI_PULL_REQUEST_TITLE` (empty when not a pull request build)
 - `CI_PULL_REQUEST_TARGET_BRANCH` (the PR's base branch, empty when not a pull request build)
+- `CI_RELEASE_TAG` (the release tag for a release-triggered build, empty otherwise; see Fork customizations)
+- `CI_RELEASE_NAME` (the release title for a release-triggered build, empty otherwise)
 - `CI_SERVER_URL` (link back to this build's own page, empty if the GitBucket base URL isn't configured)
+
+## Fork customizations (steveb85)
+
+This fork adds the following on top of upstream gitbucket-ci-plugin 1.12.0 (from 1.12.1 onward):
+
+### Per-repository trigger switches
+
+Both lists come from the GitBucket container environment and are read at startup (restart after changing them). They are comma-separated `owner/repo` entries, e.g. `CI_MERGED_ONLY_REPOS=node/studioassistant`.
+
+- `CI_MERGED_ONLY_REPOS` — listed repositories build only when a pull request is merged:
+  - push builds are skipped before the clone;
+  - PR-open and PR-comment builds are skipped;
+  - pushes to a fork's PR branch are skipped;
+  - merged PRs still build.
+- `CI_RELEASE_REPOS` — listed repositories also build when a release is created:
+  - creating a release from the Releases page or via `POST /api/v3/repos/:owner/:repo/releases` queues one build of the commit the tag points to;
+  - `CI_BUILD_BRANCH` is the tag name and the build target links to `/tree/<tag>`;
+  - `CI_RELEASE_TAG` and `CI_RELEASE_NAME` are set for the build, and `CI_COMMIT_BEFORE_SHA` is the tagged commit's first parent;
+  - skip words are ignored (an explicit release always builds) and the user who created the release is the build author;
+  - editing or deleting a release, and pushing tags, do not trigger builds.
+- A repository can be in both lists: merges and releases each trigger a build.
+
+### Faster clone and checkout
+
+- When the `git` CLI is available, clone and checkout run as processes under the build deadline (a timeout kills them and logs `CLONE TIMEOUT` / `CHECKOUT TIMEOUT`); hosts without git fall back to JGit.
+- The CLI clones from the plain repository path instead of a `file://` URI, with `--quiet --no-checkout`, then checks out the commit quietly. The build log records `clone complete in X ms` and `checkout complete in Y ms`.
+
+### Off-thread build directory cleanup
+
+- Trimming old workspaces (to the log only) and deleting expired build directories (beyond Max build history) run on a single `gitbucket-ci-cleanup` daemon thread after the build result and commit status are committed, so a build does not stay "Running" while thousands of files are removed.
+- Expired history is deleted using each expired build's own build number.
 
 ### Web API
 

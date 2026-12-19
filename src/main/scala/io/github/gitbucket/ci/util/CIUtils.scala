@@ -22,8 +22,18 @@ object CIUtils {
   private[ci] def parseRepositoryList(value: String): Set[String] =
     value.split(",").iterator.map(_.trim).filter(_.nonEmpty).toSet
 
+  private[ci] def isRepositoryIn(repositories: Set[String], userName: String, repositoryName: String): Boolean =
+    repositories.contains(s"$userName/$repositoryName")
+
   def isMergedOnlyRepository(userName: String, repositoryName: String): Boolean =
-    MergedOnlyRepositories.contains(s"$userName/$repositoryName")
+    isRepositoryIn(MergedOnlyRepositories, userName, repositoryName)
+
+  /** Repositories that also build when a release is created, as owner/repo. */
+  val ReleaseRepositories: Set[String] =
+    parseRepositoryList(sys.env.getOrElse("CI_RELEASE_REPOS", ""))
+
+  def isReleaseRepository(userName: String, repositoryName: String): Boolean =
+    isRepositoryIn(ReleaseRepositories, userName, repositoryName)
 
   def getBuildDir(userName: String, repositoryName: String, buildNumber: Int): File = {
     val dir = Directory.getRepositoryFilesDir(userName, repositoryName)

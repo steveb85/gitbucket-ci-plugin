@@ -330,6 +330,8 @@ class BuildJobThread(queue: LinkedBlockingQueue[BuildJob], threads: LinkedBlocki
       "CI_PULL_REQUEST_SLUG" -> (if (job.pullRequestId.isDefined) s"${job.buildUserName}/${job.buildRepositoryName}" else ""),
       "CI_PULL_REQUEST_TITLE" -> job.pullRequestTitle.getOrElse(""),
       "CI_PULL_REQUEST_TARGET_BRANCH" -> job.pullRequestTargetBranch.getOrElse(""),
+      "CI_RELEASE_TAG" -> job.releaseTag.getOrElse(""),
+      "CI_RELEASE_NAME" -> job.releaseName.getOrElse(""),
       "CI_SERVER_URL" -> targetUrl.getOrElse("")
     ).asJava)
     val process = builder.start()
