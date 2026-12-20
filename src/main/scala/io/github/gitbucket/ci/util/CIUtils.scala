@@ -15,26 +15,6 @@ object CIUtils {
   /** The build log, the only file kept once a build directory is trimmed. */
   val OutputFileName = "output"
 
-  /** Repositories that should build only when a pull request is merged, as owner/repo. */
-  val MergedOnlyRepositories: Set[String] =
-    parseRepositoryList(sys.env.getOrElse("CI_MERGED_ONLY_REPOS", ""))
-
-  private[ci] def parseRepositoryList(value: String): Set[String] =
-    value.split(",").iterator.map(_.trim).filter(_.nonEmpty).toSet
-
-  private[ci] def isRepositoryIn(repositories: Set[String], userName: String, repositoryName: String): Boolean =
-    repositories.contains(s"$userName/$repositoryName")
-
-  def isMergedOnlyRepository(userName: String, repositoryName: String): Boolean =
-    isRepositoryIn(MergedOnlyRepositories, userName, repositoryName)
-
-  /** Repositories that also build when a release is created, as owner/repo. */
-  val ReleaseRepositories: Set[String] =
-    parseRepositoryList(sys.env.getOrElse("CI_RELEASE_REPOS", ""))
-
-  def isReleaseRepository(userName: String, repositoryName: String): Boolean =
-    isRepositoryIn(ReleaseRepositories, userName, repositoryName)
-
   def getBuildDir(userName: String, repositoryName: String, buildNumber: Int): File = {
     val dir = Directory.getRepositoryFilesDir(userName, repositoryName)
     new java.io.File(dir, s"build/${buildNumber}")

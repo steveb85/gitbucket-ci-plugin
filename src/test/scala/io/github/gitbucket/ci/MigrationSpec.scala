@@ -42,22 +42,25 @@ class MigrationSpec extends AnyFunSuite {
     }
   }
 
-  test("Migration H2 adds trigger settings and release metadata with safe defaults") {
+  test("Migration H2 adds trigger settings, admin restrictions and release metadata with safe defaults") {
     val conn = DriverManager.getConnection("jdbc:h2:mem:release-migration", "sa", "sa")
     try {
       val classLoader = Thread.currentThread().getContextClassLoader()
       new Solidbase().migrate(conn, classLoader, new H2Database(),
-        new Module(plugin.pluginId, plugin.versions.dropRight(1).asJava))
+        new Module(plugin.pluginId, plugin.versions.dropRight(2).asJava))
       conn.createStatement().executeUpdate(
         "INSERT INTO CI_CONFIG (USER_NAME, REPOSITORY_NAME, BUILD_TYPE, BUILD_SCRIPT, NOTIFICATION, SKIP_WORDS, RUN_WORDS, BUILD_FORK_PULL_REQUESTS) " +
         "VALUES ('root', 'test', 'script', 'echo', false, '', '', false)")
       new Solidbase().migrate(conn, classLoader, new H2Database(),
         new Module(plugin.pluginId, plugin.versions.asJava))
       Using.resource(conn.createStatement().executeQuery(
-        "SELECT BUILD_ON_MERGE_ONLY, BUILD_ON_RELEASE FROM CI_CONFIG WHERE USER_NAME = 'root'")) { rs =>
+        "SELECT BUILD_ON_MERGE_ONLY, BUILD_ON_RELEASE, RESTRICT_RELEASES_TO_ADMINS, RESTRICT_PR_CLOSE_TO_ADMINS " +
+        "FROM CI_CONFIG WHERE USER_NAME = 'root'")) { rs =>
         assert(rs.next())
         assert(!rs.getBoolean("BUILD_ON_MERGE_ONLY"))
         assert(!rs.getBoolean("BUILD_ON_RELEASE"))
+        assert(!rs.getBoolean("RESTRICT_RELEASES_TO_ADMINS"))
+        assert(!rs.getBoolean("RESTRICT_PR_CLOSE_TO_ADMINS"))
       }
       Using.resource(conn.createStatement().executeQuery("SELECT RELEASE_TAG, RELEASE_NAME FROM CI_RESULT")) { rs =>
         assert(!rs.next())

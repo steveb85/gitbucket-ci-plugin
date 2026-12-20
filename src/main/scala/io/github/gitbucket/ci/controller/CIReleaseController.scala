@@ -8,7 +8,6 @@ import gitbucket.core.util.Directory.getRepositoryDir
 import gitbucket.core.util.Implicits.context2ApiJsonFormatContext
 import gitbucket.core.util.{JGitUtil, RepositoryName}
 import io.github.gitbucket.ci.service.CIService
-import io.github.gitbucket.ci.util.CIUtils
 import org.eclipse.jgit.api.Git
 import org.scalatra.BadRequest
 import org.slf4j.LoggerFactory
@@ -17,13 +16,19 @@ import scala.util.Using
 import scala.util.control.NonFatal
 
 /**
- * Replaces GitBucket's ReleaseController so creating a release on a repository listed in
- * CI_RELEASE_REPOS queues a build of the tagged commit. The inherited web form route and the
- * GitHub-compatible API create route below both go through the overridden createRelease.
+ * Replaces GitBucket's ReleaseController. Creating a release queues a build of the tagged
+ * commit when the repository has "Build on release" enabled, and manages release admin-only
+ * restrictions before the route or API performs any change.
  */
-class CIReleaseController extends ReleaseController with CIService {
+class CIReleaseController extends ReleaseController with CIService with CIAdminGuard {
 
   private val logger = LoggerFactory.getLogger(classOf[CIReleaseController])
+
+  // Guard every route that creates, edits or deletes a release. Viewing releases and downloading
+  // assets stay open to everyone; these filters stop the request before its action runs.
+  before("/:owner/:repository/releases/*/create") { guardReleaseAdmin() }
+  before("/:owner/:repository/releases/*/edit")   { guardReleaseAdmin() }
+  before("/:owner/:repository/releases/*/delete") { guardReleaseAdmin() }
 
   override def createRelease(owner: String, repository: String, name: String, content: Option[String],
                              tag: String, loginAccount: Account)
@@ -38,6 +43,7 @@ class CIReleaseController extends ReleaseController with CIService {
   post("/api/v3/repos/:owner/:repository/releases")(writableUsersOnly { repository =>
     import gitbucket.core.util.Implicits.request2Session
     extractFromJsonBody[CreateARelease].map { data =>
+      guardReleaseAdminFor(repository.owner, repository.name, data.tag_name)
       createRelease(
         repository.owner,
         repository.name,
@@ -52,43 +58,55 @@ class CIReleaseController extends ReleaseController with CIService {
     } getOrElse BadRequest()
   })
 
+  private def guardReleaseAdmin(): Unit = {
+    import gitbucket.core.util.Implicits.request2Session
+    val parts = pathParts
+    if(parts.length >= 5){
+      // /:owner/:repository/releases/<tag>/<create|edit|delete>
+      val tag = parts.slice(3, parts.length - 1).mkString("/")
+      guardReleaseAdminFor(parts(0), parts(1), tag)
+    }
+  }
+
+  private def guardReleaseAdminFor(owner: String, repository: String, tag: String)(implicit s: Session): Unit = {
+    guardAdminOnly(owner, repository, _.restrictReleasesToAdmins,
+      "Only administrators can manage releases.",
+      s"CI: release $tag in $owner/$repository rejected for $currentUserName — release management is restricted to administrators")
+  }
+
   /**
-   * Queues a build of the release's tag when the repository is listed in CI_RELEASE_REPOS or has
-   * "Build on release" enabled. Never lets a CI failure break release creation.
+   * Queues a build of the release's tag when the repository has "Build on release" enabled.
+   * Never lets a CI failure break release creation.
    */
   private def triggerReleaseBuild(owner: String, repository: String, tag: String, releaseName: String,
                                   loginAccount: Account)(implicit s: Session): Unit = {
     try {
-      loadCIConfig(owner, repository) match {
-        case None if CIUtils.isReleaseRepository(owner, repository) =>
-          logger.info(s"CI: release $tag in $owner/$repository skipped — no CI build configuration")
-        case Some(config) if CIUtils.isReleaseRepository(owner, repository) || config.buildOnRelease =>
-          Using.resource(Git.open(getRepositoryDir(owner, repository))) { git =>
-            Option(git.getRepository.resolve(s"refs/tags/$tag")).map { objectId =>
-              val revCommit = JGitUtil.getRevCommitFromId(git, objectId)
-              runBuild(
-                userName            = owner,
-                repositoryName      = repository,
-                buildUserName       = owner,
-                buildRepositoryName = repository,
-                buildBranch         = tag,
-                sha                 = revCommit.getName,
-                commitMessage       = revCommit.getShortMessage,
-                commitUserName      = revCommit.getCommitterIdent.getName,
-                commitMailAddress   = revCommit.getCommitterIdent.getEmailAddress,
-                pullRequestId       = None,
-                buildAuthor         = loginAccount,
-                config              = config,
-                commitBeforeSha     = revCommit.getParents.headOption.map(_.name),
-                releaseTag          = Some(tag),
-                releaseName         = Some(releaseName)
-              )
-              logger.info(s"CI: release $tag in $owner/$repository queued a build of ${revCommit.getName}")
-            }.getOrElse {
-              logger.warn(s"CI: release $tag in $owner/$repository skipped — tag refs/tags/$tag not found")
-            }
+      loadCIConfig(owner, repository).filter(_.buildOnRelease).foreach { config =>
+        Using.resource(Git.open(getRepositoryDir(owner, repository))) { git =>
+          Option(git.getRepository.resolve(s"refs/tags/$tag")).map { objectId =>
+            val revCommit = JGitUtil.getRevCommitFromId(git, objectId)
+            runBuild(
+              userName            = owner,
+              repositoryName      = repository,
+              buildUserName       = owner,
+              buildRepositoryName = repository,
+              buildBranch         = tag,
+              sha                 = revCommit.getName,
+              commitMessage       = revCommit.getShortMessage,
+              commitUserName      = revCommit.getCommitterIdent.getName,
+              commitMailAddress   = revCommit.getCommitterIdent.getEmailAddress,
+              pullRequestId       = None,
+              buildAuthor         = loginAccount,
+              config              = config,
+              commitBeforeSha     = revCommit.getParents.headOption.map(_.name),
+              releaseTag          = Some(tag),
+              releaseName         = Some(releaseName)
+            )
+            logger.info(s"CI: release $tag in $owner/$repository queued a build of ${revCommit.getName}")
+          }.getOrElse {
+            logger.warn(s"CI: release $tag in $owner/$repository skipped — tag refs/tags/$tag not found")
           }
-        case _ => ()
+        }
       }
     } catch {
       case NonFatal(e) =>

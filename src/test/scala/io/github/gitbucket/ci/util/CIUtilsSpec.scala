@@ -17,19 +17,6 @@ class CIUtilsSpec extends AnyFunSuite {
     assert(CIUtils.isWindows == (java.io.File.separatorChar == '\\'))
   }
 
-  test("parseRepositoryList trims entries and drops blanks") {
-    assert(CIUtils.parseRepositoryList(" node/studioassistant, , other/repo ") ==
-      Set("node/studioassistant", "other/repo"))
-  }
-
-  test("isRepositoryIn matches only exact owner/repo entries") {
-    val repos = CIUtils.parseRepositoryList("node/studioassistant, other/repo")
-    assert(CIUtils.isRepositoryIn(repos, "node", "studioassistant"))
-    assert(CIUtils.isRepositoryIn(repos, "other", "repo"))
-    assert(!CIUtils.isRepositoryIn(repos, "node", "other"))
-    assert(!CIUtils.isRepositoryIn(Set.empty, "node", "studioassistant"))
-  }
-
   test("colorize renders plain text unchanged (no ANSI codes)") {
     assert(CIUtils.colorize("hello world") == "hello world")
   }

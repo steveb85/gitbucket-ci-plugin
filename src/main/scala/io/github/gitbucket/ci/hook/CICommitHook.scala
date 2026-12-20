@@ -7,7 +7,6 @@ import gitbucket.core.util.Directory.getRepositoryDir
 import gitbucket.core.util.JGitUtil
 import io.github.gitbucket.ci.model.CIConfig
 import io.github.gitbucket.ci.service.CIService
-import io.github.gitbucket.ci.util.CIUtils
 import org.eclipse.jgit.api.Git
 import org.eclipse.jgit.lib.ObjectId
 import org.eclipse.jgit.transport.{ReceiveCommand, ReceivePack}
@@ -22,11 +21,6 @@ class CICommitHook extends ReceiveHook
 
   override def postReceive(owner: String, repository: String, receivePack: ReceivePack,
                            command: ReceiveCommand, pusher: String, mergePullRequest: Boolean)(implicit session: Session): Unit = {
-    if(CIUtils.isMergedOnlyRepository(owner, repository)){
-      logger.info(s"CI: ${owner}/${repository} is in CI_MERGED_ONLY_REPOS — skipping push build")
-      return
-    }
-
     val branch = command.getRefName.stripPrefix("refs/heads/")
     if(branch != command.getRefName && command.getType != ReceiveCommand.Type.DELETE){
       getRepository(owner, repository).foreach { repositoryInfo =>
@@ -74,8 +68,7 @@ class CICommitHook extends ReceiveHook
             // A push to a fork's PR branch still arrives here; don't build it for a merged-only base repo.
             if(!buildConfig.buildOnMergeOnly &&
                buildConfig.skipWordsSeq.find(revCommit.getFullMessage.contains).isEmpty &&
-               buildConfig.allowsBuild(isFork) &&
-               !CIUtils.isMergedOnlyRepository(pullreq.userName, pullreq.repositoryName)){
+               buildConfig.allowsBuild(isFork)){
               runBuild(
                 userName            = pullreq.userName,
                 repositoryName      = pullreq.repositoryName,

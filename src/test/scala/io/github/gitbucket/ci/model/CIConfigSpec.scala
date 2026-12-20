@@ -80,4 +80,10 @@ class CIConfigSpec extends AnyFunSuite {
     assert(!config().buildOnRelease)
   }
 
+  test("admin-only release and PR restrictions are disabled by default") {
+    val default = config()
+    assert(!default.restrictReleasesToAdmins)
+    assert(!default.restrictPrCloseToAdmins)
+  }
+
 }

@@ -19,7 +19,9 @@ trait CIConfigComponent { self: gitbucket.core.model.Profile =>
     val buildForkPullRequests = column[Boolean]("BUILD_FORK_PULL_REQUESTS")
     val buildOnMergeOnly = column[Boolean]("BUILD_ON_MERGE_ONLY")
     val buildOnRelease = column[Boolean]("BUILD_ON_RELEASE")
-    def * = (userName, repositoryName, buildType, buildScript, notification, skipWords.?, runWords.?, buildForkPullRequests, buildOnMergeOnly, buildOnRelease) <> (CIConfig.tupled, CIConfig.unapply)
+    val restrictReleasesToAdmins = column[Boolean]("RESTRICT_RELEASES_TO_ADMINS")
+    val restrictPrCloseToAdmins = column[Boolean]("RESTRICT_PR_CLOSE_TO_ADMINS")
+    def * = (userName, repositoryName, buildType, buildScript, notification, skipWords.?, runWords.?, buildForkPullRequests, buildOnMergeOnly, buildOnRelease, restrictReleasesToAdmins, restrictPrCloseToAdmins) <> (CIConfig.tupled, CIConfig.unapply)
   }
 }
 
@@ -33,7 +35,9 @@ case class CIConfig(
   runWords: Option[String],
   buildForkPullRequests: Boolean,
   buildOnMergeOnly: Boolean = false,
-  buildOnRelease: Boolean = false
+  buildOnRelease: Boolean = false,
+  restrictReleasesToAdmins: Boolean = false,
+  restrictPrCloseToAdmins: Boolean = false
 ){
   lazy val skipWordsSeq: Seq[String] = skipWords.map(_.split(",").map(_.trim).toSeq).getOrElse(Nil)
   lazy val runWordsSeq: Seq[String] = runWords.map(_.split(",").map(_.trim).toSeq).getOrElse(Nil)

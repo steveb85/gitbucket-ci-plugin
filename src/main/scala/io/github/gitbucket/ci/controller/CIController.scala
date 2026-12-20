@@ -61,7 +61,9 @@ object CIController {
     runWords: Option[String],
     buildForkPullRequests: Boolean,
     buildOnMergeOnly: Boolean,
-    buildOnRelease: Boolean
+    buildOnRelease: Boolean,
+    restrictReleasesToAdmins: Boolean,
+    restrictPrCloseToAdmins: Boolean
   )
 
   case class CISystemConfigForm(
@@ -94,7 +96,9 @@ class CIController extends ControllerBase
     "runWords" -> trim(label("Run words", optional(text()))),
     "buildForkPullRequests" -> trim(label("Build fork pull requests", boolean())),
     "buildOnMergeOnly" -> trim(label("Build only merged pull requests", boolean())),
-    "buildOnRelease" -> trim(label("Build on release", boolean()))
+    "buildOnRelease" -> trim(label("Build on release", boolean())),
+    "restrictReleasesToAdmins" -> trim(label("Restrict releases to administrators", boolean())),
+    "restrictPrCloseToAdmins" -> trim(label("Restrict pull request close/merge to administrators", boolean()))
   )(BuildConfigForm.apply)
 
   // Trimming only applies to stored builds, so more kept workspaces than history entries would mean nothing.
@@ -382,7 +386,9 @@ class CIController extends ControllerBase
           form.runWords,
           form.buildForkPullRequests,
           form.buildOnMergeOnly,
-          form.buildOnRelease
+          form.buildOnRelease,
+          form.restrictReleasesToAdmins,
+          form.restrictPrCloseToAdmins
         )
       ))
     } else {
