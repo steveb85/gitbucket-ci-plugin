@@ -63,7 +63,9 @@ object CIController {
     buildOnMergeOnly: Boolean,
     buildOnRelease: Boolean,
     restrictReleasesToAdmins: Boolean,
-    restrictPrCloseToAdmins: Boolean
+    restrictPrCloseToAdmins: Boolean,
+    skipBranchPushBuilds: Boolean,
+    restrictBuildTriggersToAdmins: Boolean
   )
 
   case class CISystemConfigForm(
@@ -81,8 +83,24 @@ object CIController {
 
 class CIController extends ControllerBase
   with CIService with AccountService with RepositoryService
-  with ReferrerAuthenticator with WritableUsersAuthenticator with OwnerAuthenticator with AdminAuthenticator {
+  with ReferrerAuthenticator with WritableUsersAuthenticator with OwnerAuthenticator with AdminAuthenticator
+  with CIAdminGuard {
   import CIController._
+
+  before("/:owner/:repository/build/run") { guardBuildTriggerAdmin("run") }
+  before("/:owner/:repository/build/:buildNumber/restart") { guardBuildTriggerAdmin("restart") }
+
+  private def guardBuildTriggerAdmin(action: String): Unit = {
+    import gitbucket.core.util.Implicits.request2Session
+    val parts = pathParts
+    if(parts.length >= 4){
+      val owner = parts(0)
+      val repository = parts(1)
+      guardAdminOnly(owner, repository, _.restrictBuildTriggersToAdmins,
+        "Only administrators can trigger builds manually or through the API.",
+        s"CI: build $action in $owner/$repository rejected for $currentUserName — manual and API build triggers are restricted to administrators")
+    }
+  }
 
   val buildConfigForm = mapping(
     "enableBuild" -> trim(label("Enable build", boolean())),
@@ -98,7 +116,9 @@ class CIController extends ControllerBase
     "buildOnMergeOnly" -> trim(label("Build only merged pull requests", boolean())),
     "buildOnRelease" -> trim(label("Build on release", boolean())),
     "restrictReleasesToAdmins" -> trim(label("Restrict releases to administrators", boolean())),
-    "restrictPrCloseToAdmins" -> trim(label("Restrict pull request close/merge to administrators", boolean()))
+    "restrictPrCloseToAdmins" -> trim(label("Restrict pull request close/merge to administrators", boolean())),
+    "skipBranchPushBuilds" -> trim(label("Skip direct branch pushes", boolean())),
+    "restrictBuildTriggersToAdmins" -> trim(label("Restrict manual and API build triggers to administrators", boolean()))
   )(BuildConfigForm.apply)
 
   // Trimming only applies to stored builds, so more kept workspaces than history entries would mean nothing.
@@ -388,7 +408,9 @@ class CIController extends ControllerBase
           form.buildOnMergeOnly,
           form.buildOnRelease,
           form.restrictReleasesToAdmins,
-          form.restrictPrCloseToAdmins
+          form.restrictPrCloseToAdmins,
+          form.skipBranchPushBuilds,
+          form.restrictBuildTriggersToAdmins
         )
       ))
     } else {

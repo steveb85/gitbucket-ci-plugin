@@ -105,6 +105,17 @@
                 </label>
               </fieldset>
               <fieldset class="form-group">
+                <label class="checkbox" for="skipBranchPushBuilds">
+                  <input type="checkbox" id="skipBranchPushBuilds" name="skipBranchPushBuilds"@if(config.exists(_.skipBranchPushBuilds)){ checked}/>
+                  Skip direct branch pushes
+                  <div class="normal muted">
+                    When enabled, pushing commits to a branch does not trigger a build by itself. Pushing to the
+                    branch of an open pull request still builds through the pull request (one test build), and
+                    merged pull requests still build.
+                  </div>
+                </label>
+              </fieldset>
+              <fieldset class="form-group">
                 <label class="checkbox" for="buildOnRelease">
                   <input type="checkbox" id="buildOnRelease" name="buildOnRelease"@if(config.exists(_.buildOnRelease)){ checked}/>
                   Build on release
@@ -142,6 +153,17 @@
                   <div class="normal muted">
                     When enabled, only GitBucket administrators may close or merge pull requests in this repository.
                     Non-admin requests are rejected before any change is made.
+                  </div>
+                </label>
+              </fieldset>
+              <fieldset class="form-group">
+                <label class="checkbox" for="restrictBuildTriggersToAdmins">
+                  <input type="checkbox" id="restrictBuildTriggersToAdmins" name="restrictBuildTriggersToAdmins"@if(config.exists(_.restrictBuildTriggersToAdmins)){ checked}/>
+                  Restrict manual and API build triggers to administrators
+                  <div class="normal muted">
+                    When enabled, only GitBucket administrators may run or restart builds from the Build page or
+                    trigger or retry builds through the CircleCI-compatible API. Automatic pull request test builds,
+                    merged pull request builds and release builds are unaffected.
                   </div>
                 </label>
               </fieldset>

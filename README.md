@@ -53,6 +53,7 @@ Trigger and permission switches are per repository in **Settings → Build** (no
 
 - **Build pull requests from forks** — upstream switch; when disabled (default), pull requests from forks do not automatically trigger builds.
 - **Skip pre-merge builds (only merged pull requests build)** — pushes, PR creation and comment run words do not queue builds; merging a pull request does. Merging a pull request always builds when build is enabled. Leave unchecked to also get test builds when same-repository pull requests are opened.
+- **Skip direct branch pushes** — pushing commits to a branch does not trigger a build by itself. Pushing to the branch of an open pull request still builds through the pull request (one test build), and merged pull requests still build. Leave unchecked for stock behaviour (every branch push builds, and same-repository PR branch pushes can trigger both a push build and a PR build).
 - **Build on release** — creating a release from the Releases page or via `POST /api/v3/repos/:owner/:repo/releases` queues one build of the commit the tag points to:
   - `CI_BUILD_BRANCH` is the tag name and the build target links to `/tree/<tag>`;
   - `CI_RELEASE_TAG` and `CI_RELEASE_NAME` are set for the build, and `CI_COMMIT_BEFORE_SHA` is the tagged commit's first parent;
@@ -65,8 +66,11 @@ Trigger and permission switches are per repository in **Settings → Build** (no
 
 - **Restrict releases to administrators** — only GitBucket administrators may create, edit or delete releases (and release assets) in the repository; non-admin requests are rejected before any change or build.
 - **Restrict pull request close/merge to administrators** — only GitBucket administrators may close or merge pull requests (web and API, including batch close); non-admin requests are rejected before any change or merge.
+- **Restrict manual and API build triggers to administrators** — only GitBucket administrators may run or restart builds from the Build page, or trigger/retry builds through the CircleCI-compatible API. Automatic pull request test builds, merged pull request builds and release builds are unaffected.
 
-These two restrictions apply per repository and are editable by repository owners (workflow guardrails, not a hard boundary against a non-admin owner). A repository can enable both trigger switches: merges and releases each trigger a build.
+These restrictions apply per repository and are editable by repository owners (workflow guardrails, not a hard boundary against a non-admin owner).
+
+For the three-place pipeline (fork PR = no auto build, PR open and PR-branch updates = test builds, merged PR = staging build, release = production build): leave **Build pull requests from forks** unchecked, leave **Skip pre-merge builds** unchecked, tick **Skip direct branch pushes**, tick **Build on release**, and enable the administrator-only restrictions you need. A repository can enable both trigger switches: merges and releases each trigger a build.
 
 ### Faster clone and checkout
 

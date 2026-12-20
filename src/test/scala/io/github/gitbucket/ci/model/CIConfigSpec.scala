@@ -86,4 +86,10 @@ class CIConfigSpec extends AnyFunSuite {
     assert(!default.restrictPrCloseToAdmins)
   }
 
+  test("skipBranchPushBuilds and restrictBuildTriggersToAdmins are disabled by default") {
+    val default = config()
+    assert(!default.skipBranchPushBuilds)
+    assert(!default.restrictBuildTriggersToAdmins)
+  }
+
 }

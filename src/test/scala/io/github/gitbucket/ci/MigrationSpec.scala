@@ -46,21 +46,25 @@ class MigrationSpec extends AnyFunSuite {
     val conn = DriverManager.getConnection("jdbc:h2:mem:release-migration", "sa", "sa")
     try {
       val classLoader = Thread.currentThread().getContextClassLoader()
+      // Stop before 1.13.0 so the existing CI_CONFIG row predates every new column.
+      val beforeRelease = plugin.versions.takeWhile(_.getVersion != "1.13.0")
       new Solidbase().migrate(conn, classLoader, new H2Database(),
-        new Module(plugin.pluginId, plugin.versions.dropRight(3).asJava))
+        new Module(plugin.pluginId, beforeRelease.asJava))
       conn.createStatement().executeUpdate(
         "INSERT INTO CI_CONFIG (USER_NAME, REPOSITORY_NAME, BUILD_TYPE, BUILD_SCRIPT, NOTIFICATION, SKIP_WORDS, RUN_WORDS, BUILD_FORK_PULL_REQUESTS) " +
         "VALUES ('root', 'test', 'script', 'echo', false, '', '', false)")
       new Solidbase().migrate(conn, classLoader, new H2Database(),
         new Module(plugin.pluginId, plugin.versions.asJava))
       Using.resource(conn.createStatement().executeQuery(
-        "SELECT BUILD_ON_MERGE_ONLY, BUILD_ON_RELEASE, RESTRICT_RELEASES_TO_ADMINS, RESTRICT_PR_CLOSE_TO_ADMINS " +
-        "FROM CI_CONFIG WHERE USER_NAME = 'root'")) { rs =>
+        "SELECT BUILD_ON_MERGE_ONLY, BUILD_ON_RELEASE, RESTRICT_RELEASES_TO_ADMINS, RESTRICT_PR_CLOSE_TO_ADMINS, " +
+        "SKIP_BRANCH_PUSH_BUILDS, RESTRICT_BUILD_TRIGGERS_TO_ADMINS FROM CI_CONFIG WHERE USER_NAME = 'root'")) { rs =>
         assert(rs.next())
         assert(!rs.getBoolean("BUILD_ON_MERGE_ONLY"))
         assert(!rs.getBoolean("BUILD_ON_RELEASE"))
         assert(!rs.getBoolean("RESTRICT_RELEASES_TO_ADMINS"))
         assert(!rs.getBoolean("RESTRICT_PR_CLOSE_TO_ADMINS"))
+        assert(!rs.getBoolean("SKIP_BRANCH_PUSH_BUILDS"))
+        assert(!rs.getBoolean("RESTRICT_BUILD_TRIGGERS_TO_ADMINS"))
       }
       Using.resource(conn.createStatement().executeQuery("SELECT RELEASE_TAG, RELEASE_NAME FROM CI_RESULT")) { rs =>
         assert(!rs.next())
