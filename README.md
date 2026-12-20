@@ -47,19 +47,26 @@ This fork adds the following on top of upstream gitbucket-ci-plugin 1.12.0 (from
 
 ### Per-repository switches
 
-Trigger and permission switches are per repository in **Settings → Build** (no environment variables or restarts):
+Trigger and permission switches are per repository in **Settings → Build** (no environment variables or restarts). The Build tab is grouped into three panels: **Build** (enable, script/file/docker, notifications, skip/run words), **When to build**, and **Administrator-only actions**.
 
-- **Build only merged pull requests** — pushes, PR creation and comment run words do not queue builds; merging a pull request does. Pushes to a fork's PR branch are skipped too.
+**When to build:**
+
+- **Build pull requests from forks** — upstream switch; when disabled (default), pull requests from forks do not automatically trigger builds.
+- **Skip pre-merge builds (only merged pull requests build)** — pushes, PR creation and comment run words do not queue builds; merging a pull request does. Merging a pull request always builds when build is enabled. Leave unchecked to also get test builds when same-repository pull requests are opened.
 - **Build on release** — creating a release from the Releases page or via `POST /api/v3/repos/:owner/:repo/releases` queues one build of the commit the tag points to:
   - `CI_BUILD_BRANCH` is the tag name and the build target links to `/tree/<tag>`;
   - `CI_RELEASE_TAG` and `CI_RELEASE_NAME` are set for the build, and `CI_COMMIT_BEFORE_SHA` is the tagged commit's first parent;
   - skip words are ignored (an explicit release always builds) and the user who created the release is the build author;
   - editing or deleting a release, and pushing tags, do not trigger builds;
-  - release metadata is stored with the build result, so Restart and the CircleCI-compatible retry endpoint keep release-triggered build behaviour.
+  - release metadata is stored with the build result, so Restart and the CircleCI-compatible retry endpoint keep release-triggered build behaviour;
+  - this is additive: existing push, PR and merge builds are unchanged.
+
+**Administrator-only actions:**
+
 - **Restrict releases to administrators** — only GitBucket administrators may create, edit or delete releases (and release assets) in the repository; non-admin requests are rejected before any change or build.
 - **Restrict pull request close/merge to administrators** — only GitBucket administrators may close or merge pull requests (web and API, including batch close); non-admin requests are rejected before any change or merge.
 
-A repository can enable both trigger switches: merges and releases each trigger a build.
+These two restrictions apply per repository and are editable by repository owners (workflow guardrails, not a hard boundary against a non-admin owner). A repository can enable both trigger switches: merges and releases each trigger a build.
 
 ### Faster clone and checkout
 

@@ -8,16 +8,16 @@
     @gitbucket.core.settings.html.menu("build", repository){
       @gitbucket.core.helper.html.information(info)
       <form action="@url(repository)/settings/build" method="POST" validate="true" autocomplete="off">
-        <div class="panel panel-default">
-          <div class="panel-heading strong">Build</div>
-          <div class="panel-body">
-            <fieldset class="form-group">
-              <label class="checkbox" for="enableBuild">
-                <input type="checkbox" id="enableBuild" name="enableBuild"@if(config.isDefined){ checked}/>
-                Enable build
-              </label>
-            </fieldset>
-            <div id="buildSettings">
+        <div id="buildSettings">
+          <div class="panel panel-default">
+            <div class="panel-heading strong">Build</div>
+            <div class="panel-body">
+              <fieldset class="form-group">
+                <label class="checkbox" for="enableBuild">
+                  <input type="checkbox" id="enableBuild" name="enableBuild"@if(config.isDefined){ checked}/>
+                  Enable build
+                </label>
+              </fieldset>
               <fieldset class="form-group">
                 <div>
                   <span id="error-buildType" class="error"></span>
@@ -72,6 +72,17 @@
                 <label for="runWords">Run words</label> (comma-separated words)
                 <input type="text" name="runWords" id="runWords" class="form-control" value="@config.map(_.runWords).getOrElse("ok to test, test this please")">
               </fieldset>
+            </div>
+          </div>
+
+          <div class="panel panel-default">
+            <div class="panel-heading strong">When to build</div>
+            <div class="panel-body">
+              <p class="normal muted">
+                These switches control which events queue a build for this repository. Branch pushes and pull requests
+                opened from this repository build by default when Build is enabled; pull requests from forks and releases
+                need the options below (or an explicit action).
+              </p>
               <fieldset class="form-group">
                 <label class="checkbox" for="buildForkPullRequests">
                   <input type="checkbox" id="buildForkPullRequests" name="buildForkPullRequests"@if(config.exists(_.buildForkPullRequests)){ checked}/>
@@ -86,10 +97,10 @@
               <fieldset class="form-group">
                 <label class="checkbox" for="buildOnMergeOnly">
                   <input type="checkbox" id="buildOnMergeOnly" name="buildOnMergeOnly"@if(config.exists(_.buildOnMergeOnly)){ checked}/>
-                  Build only merged pull requests
+                  Skip pre-merge builds (only merged pull requests build)
                   <div class="normal muted">
                     When enabled, pushing commits, opening pull requests and comment run words do not
-                    trigger builds; only merging a pull request does.
+                    trigger builds; only merging a pull request does. Merging a pull request always builds.
                   </div>
                 </label>
               </fieldset>
@@ -99,10 +110,21 @@
                   Build on release
                   <div class="normal muted">
                     When enabled, creating a release triggers a build of the release tag's commit.
-                    The build script receives CI_RELEASE_TAG and CI_RELEASE_NAME.
+                    The build script receives CI_RELEASE_TAG and CI_RELEASE_NAME. This is additive: pre-merge
+                    and merge builds are unchanged.
                   </div>
                 </label>
               </fieldset>
+            </div>
+          </div>
+
+          <div class="panel panel-default">
+            <div class="panel-heading strong">Administrator-only actions</div>
+            <div class="panel-body">
+              <p class="normal muted">
+                These restrictions apply to this repository only. Repository owners can change them
+                (workflow guardrails, not a boundary against a non-admin repository owner).
+              </p>
               <fieldset class="form-group">
                 <label class="checkbox" for="restrictReleasesToAdmins">
                   <input type="checkbox" id="restrictReleasesToAdmins" name="restrictReleasesToAdmins"@if(config.exists(_.restrictReleasesToAdmins)){ checked}/>
@@ -142,25 +164,23 @@ $(function(){
 });
 
 function updateStatus(){
-  if($('#enableBuild').prop('checked')){
-    // Enables radio buttons
-    $('#buildSettings input[type=radio]').prop('disabled', false);
-    // Once disables both fields
+  var enabled = $('#enableBuild').prop('checked');
+  $('#buildSettings input, #buildSettings textarea').prop('disabled', !enabled);
+  $('#enableBuild').prop('disabled', false);
+
+  if(enabled){
+    // Only the field for the selected build type is editable.
     $('textarea[name=buildScript], input[name=buildFile], input[name=dockerfile], input[name=composeFile]').prop('disabled', true);
-    // Enables a field if corresponding radio button has been checked
     var buildType = $('input[name=buildType]:checked').val();
     if(buildType == 'script'){
       $('textarea[name=buildScript]').prop('disabled', false);
     } else if(buildType == 'file'){
       $('input[name=buildFile]').prop('disabled', false);
     } else if(buildType == 'docker'){
-      $('input[name=dockerfile').prop('disabled', false);
+      $('input[name=dockerfile]').prop('disabled', false);
     } else if(buildType == 'docker-compose'){
       $('input[name=composeFile]').prop('disabled', false);
     }
-  } else {
-    // Disables all fields
-    $('#buildSettings textarea, #buildSettings input').prop('disabled', true);
   }
 }
 </script>

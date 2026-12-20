@@ -47,7 +47,7 @@ class MigrationSpec extends AnyFunSuite {
     try {
       val classLoader = Thread.currentThread().getContextClassLoader()
       new Solidbase().migrate(conn, classLoader, new H2Database(),
-        new Module(plugin.pluginId, plugin.versions.dropRight(2).asJava))
+        new Module(plugin.pluginId, plugin.versions.dropRight(3).asJava))
       conn.createStatement().executeUpdate(
         "INSERT INTO CI_CONFIG (USER_NAME, REPOSITORY_NAME, BUILD_TYPE, BUILD_SCRIPT, NOTIFICATION, SKIP_WORDS, RUN_WORDS, BUILD_FORK_PULL_REQUESTS) " +
         "VALUES ('root', 'test', 'script', 'echo', false, '', '', false)")
