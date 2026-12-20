@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<changeSet>
+    <!-- 1.13.4 simplifies the fork: PR close/merge is governed by branch protection
+         (required status checks + push restrictions), not a repo-wide admin switch,
+         and merged-only builds were replaced by the script branching on PR context. -->
+    <dropColumn tableName="CI_CONFIG" columnName="BUILD_ON_MERGE_ONLY"/>
+    <dropColumn tableName="CI_CONFIG" columnName="RESTRICT_PR_CLOSE_TO_ADMINS"/>
+</changeSet>

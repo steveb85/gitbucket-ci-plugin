@@ -95,23 +95,13 @@
                 </label>
               </fieldset>
               <fieldset class="form-group">
-                <label class="checkbox" for="buildOnMergeOnly">
-                  <input type="checkbox" id="buildOnMergeOnly" name="buildOnMergeOnly"@if(config.exists(_.buildOnMergeOnly)){ checked}/>
-                  Skip pre-merge builds (only merged pull requests build)
-                  <div class="normal muted">
-                    When enabled, pushing commits, opening pull requests and comment run words do not
-                    trigger builds; only merging a pull request does. Merging a pull request always builds.
-                  </div>
-                </label>
-              </fieldset>
-              <fieldset class="form-group">
                 <label class="checkbox" for="skipBranchPushBuilds">
                   <input type="checkbox" id="skipBranchPushBuilds" name="skipBranchPushBuilds"@if(config.exists(_.skipBranchPushBuilds)){ checked}/>
                   Skip direct branch pushes
                   <div class="normal muted">
-                    When enabled, pushing commits to a branch does not trigger a build by itself. Pushing to the
-                    branch of an open pull request still builds through the pull request (one test build), and
-                    merged pull requests still build.
+                    When enabled, pushing commits to a branch does not trigger a build by itself, except protected
+                    branches. Pushing to the branch of an open pull request still builds through the pull request
+                    (one test build), and merged pull requests still build.
                   </div>
                 </label>
               </fieldset>
@@ -133,25 +123,17 @@
             <div class="panel-heading strong">Administrator-only actions</div>
             <div class="panel-body">
               <p class="normal muted">
-                These restrictions apply to this repository only. Repository owners can change them
-                (workflow guardrails, not a boundary against a non-admin repository owner).
+                These restrictions apply to this repository only and are enforced for site administrators
+                (GitBucket admin accounts). Repository owners can change them (workflow guardrails, not a boundary
+                against a non-admin repository owner). Who can push or merge into a protected branch, and which
+                checks must pass before merging, is configured in Settings → Branches.
               </p>
               <fieldset class="form-group">
                 <label class="checkbox" for="restrictReleasesToAdmins">
                   <input type="checkbox" id="restrictReleasesToAdmins" name="restrictReleasesToAdmins"@if(config.exists(_.restrictReleasesToAdmins)){ checked}/>
-                  Restrict releases to administrators
+                  Restrict releases to site administrators
                   <div class="normal muted">
-                    When enabled, only GitBucket administrators may create, edit or delete releases in this repository.
-                    Non-admin requests are rejected before any change is made.
-                  </div>
-                </label>
-              </fieldset>
-              <fieldset class="form-group">
-                <label class="checkbox" for="restrictPrCloseToAdmins">
-                  <input type="checkbox" id="restrictPrCloseToAdmins" name="restrictPrCloseToAdmins"@if(config.exists(_.restrictPrCloseToAdmins)){ checked}/>
-                  Restrict pull request close/merge to administrators
-                  <div class="normal muted">
-                    When enabled, only GitBucket administrators may close or merge pull requests in this repository.
+                    When enabled, only site administrators may create, edit or delete releases in this repository.
                     Non-admin requests are rejected before any change is made.
                   </div>
                 </label>
@@ -159,9 +141,9 @@
               <fieldset class="form-group">
                 <label class="checkbox" for="restrictBuildTriggersToAdmins">
                   <input type="checkbox" id="restrictBuildTriggersToAdmins" name="restrictBuildTriggersToAdmins"@if(config.exists(_.restrictBuildTriggersToAdmins)){ checked}/>
-                  Restrict manual and API build triggers to administrators
+                  Restrict manual and API build triggers to site administrators
                   <div class="normal muted">
-                    When enabled, only GitBucket administrators may run or restart builds from the Build page or
+                    When enabled, only site administrators may run or restart builds from the Build page or
                     trigger or retry builds through the CircleCI-compatible API. Automatic pull request test builds,
                     merged pull request builds and release builds are unaffected.
                   </div>

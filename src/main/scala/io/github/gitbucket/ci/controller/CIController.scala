@@ -60,10 +60,8 @@ object CIController {
     skipWords: Option[String],
     runWords: Option[String],
     buildForkPullRequests: Boolean,
-    buildOnMergeOnly: Boolean,
     buildOnRelease: Boolean,
     restrictReleasesToAdmins: Boolean,
-    restrictPrCloseToAdmins: Boolean,
     skipBranchPushBuilds: Boolean,
     restrictBuildTriggersToAdmins: Boolean
   )
@@ -97,8 +95,8 @@ class CIController extends ControllerBase
       val owner = parts(0)
       val repository = parts(1)
       guardAdminOnly(owner, repository, _.restrictBuildTriggersToAdmins,
-        "Only administrators can trigger builds manually or through the API.",
-        s"CI: build $action in $owner/$repository rejected for $currentUserName — manual and API build triggers are restricted to administrators")
+        "Only site administrators can trigger builds manually or through the API.",
+        s"CI: build $action in $owner/$repository rejected for $currentUserName — manual and API build triggers are restricted to site administrators")
     }
   }
 
@@ -113,12 +111,10 @@ class CIController extends ControllerBase
     "skipWords" -> trim(label("Skip words", optional(text()))),
     "runWords" -> trim(label("Run words", optional(text()))),
     "buildForkPullRequests" -> trim(label("Build fork pull requests", boolean())),
-    "buildOnMergeOnly" -> trim(label("Build only merged pull requests", boolean())),
     "buildOnRelease" -> trim(label("Build on release", boolean())),
-    "restrictReleasesToAdmins" -> trim(label("Restrict releases to administrators", boolean())),
-    "restrictPrCloseToAdmins" -> trim(label("Restrict pull request close/merge to administrators", boolean())),
+    "restrictReleasesToAdmins" -> trim(label("Restrict releases to site administrators", boolean())),
     "skipBranchPushBuilds" -> trim(label("Skip direct branch pushes", boolean())),
-    "restrictBuildTriggersToAdmins" -> trim(label("Restrict manual and API build triggers to administrators", boolean()))
+    "restrictBuildTriggersToAdmins" -> trim(label("Restrict manual and API build triggers to site administrators", boolean()))
   )(BuildConfigForm.apply)
 
   // Trimming only applies to stored builds, so more kept workspaces than history entries would mean nothing.
@@ -405,10 +401,8 @@ class CIController extends ControllerBase
           form.skipWords,
           form.runWords,
           form.buildForkPullRequests,
-          form.buildOnMergeOnly,
           form.buildOnRelease,
           form.restrictReleasesToAdmins,
-          form.restrictPrCloseToAdmins,
           form.skipBranchPushBuilds,
           form.restrictBuildTriggersToAdmins
         )

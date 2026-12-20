@@ -42,8 +42,8 @@ class CIApiController extends ControllerBase
       val owner = parts(5)
       val repository = parts(6)
       guardAdminOnly(owner, repository, _.restrictBuildTriggersToAdmins,
-        "Only administrators can trigger builds manually or through the API.",
-        s"CI: API build $action in $owner/$repository rejected for $currentUserName — manual and API build triggers are restricted to administrators")
+        "Only site administrators can trigger builds manually or through the API.",
+        s"CI: API build $action in $owner/$repository rejected for $currentUserName — manual and API build triggers are restricted to site administrators")
     }
   }
 

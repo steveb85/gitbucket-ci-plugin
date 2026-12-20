@@ -53,37 +53,12 @@ class CIConfigSpec extends AnyFunSuite {
     assert(config(buildForkPullRequests = true).allowsBuild(isFork = true))
   }
 
-  test("allowsPullRequestBuild is true for every pull request event by default") {
-    val default = config()
-    assert(!default.buildOnMergeOnly)
-    assert(default.allowsPullRequestBuild(isMergeRequest = false))
-    assert(default.allowsPullRequestBuild(isMergeRequest = true))
-  }
-
-  test("allowsPullRequestBuild only builds merged pull requests when buildOnMergeOnly is enabled") {
-    val mergeOnly = CIConfig(
-      userName = "root",
-      repositoryName = "test",
-      buildType = "script",
-      buildScript = "echo hello",
-      notification = false,
-      skipWords = None,
-      runWords = None,
-      buildForkPullRequests = false,
-      buildOnMergeOnly = true
-    )
-    assert(!mergeOnly.allowsPullRequestBuild(isMergeRequest = false))
-    assert(mergeOnly.allowsPullRequestBuild(isMergeRequest = true))
-  }
-
   test("buildOnRelease is disabled by default") {
     assert(!config().buildOnRelease)
   }
 
-  test("admin-only release and PR restrictions are disabled by default") {
-    val default = config()
-    assert(!default.restrictReleasesToAdmins)
-    assert(!default.restrictPrCloseToAdmins)
+  test("admin-only release restriction is disabled by default") {
+    assert(!config().restrictReleasesToAdmins)
   }
 
   test("skipBranchPushBuilds and restrictBuildTriggersToAdmins are disabled by default") {

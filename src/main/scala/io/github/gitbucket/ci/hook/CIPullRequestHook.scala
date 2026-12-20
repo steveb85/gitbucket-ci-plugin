@@ -39,7 +39,7 @@ class CIPullRequestHook extends PullRequestHook
       } yield {
         val isFork = pullreq.requestUserName != pullreq.userName || pullreq.requestRepositoryName != pullreq.repositoryName
         // A merge builds the base repo's own (already-reviewed) branch, so the fork gate doesn't apply.
-        if(buildConfig.allowsPullRequestBuild(isMergeRequest) && (isMergeRequest || buildConfig.allowsBuild(isFork))){
+        if(isMergeRequest || buildConfig.allowsBuild(isFork)){
           val revCommit = Using.resource(Git.open(getRepositoryDir(pullreq.requestUserName, pullreq.requestRepositoryName))) { git =>
             val objectId = git.getRepository.resolve(pullreq.commitIdTo)
             JGitUtil.getRevCommitFromId(git, objectId)
@@ -80,6 +80,9 @@ class CIPullRequestHook extends PullRequestHook
   override def merged(issue: Issue, repository: RepositoryInfo)(implicit session: Session, context: Context): Unit = 
     runBuildWith(issue, repository, true)
 
+  override def reopened(issue: Issue, repository: RepositoryInfo)(implicit session: Session, context: Context): Unit =
+    runBuildWith(issue, repository, false)
+
 
   override def addedComment(commentId: Int, content: String, issue: Issue, repository: RepositoryInfo)
                            (implicit session: Session, context: Context): Unit = {
@@ -90,7 +93,7 @@ class CIPullRequestHook extends PullRequestHook
         buildConfig  <- loadCIConfig(pullreq.userName, pullreq.repositoryName)
       } yield {
         val isWriter = isWritable(repository.repository, Some(buildAuthor))
-        if(!buildConfig.buildOnMergeOnly && CIPullRequestHook.shouldRunOnComment(isWriter, content, buildConfig.runWordsSeq)){
+        if(CIPullRequestHook.shouldRunOnComment(isWriter, content, buildConfig.runWordsSeq)){
           val revCommit = Using.resource(Git.open(getRepositoryDir(pullreq.requestUserName, pullreq.requestRepositoryName))) { git =>
             val objectId = git.getRepository.resolve(pullreq.commitIdTo)
             JGitUtil.getRevCommitFromId(git, objectId)

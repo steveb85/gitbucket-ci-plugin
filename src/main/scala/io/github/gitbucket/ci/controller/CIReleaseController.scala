@@ -70,8 +70,8 @@ class CIReleaseController extends ReleaseController with CIService with CIAdminG
 
   private def guardReleaseAdminFor(owner: String, repository: String, tag: String)(implicit s: Session): Unit = {
     guardAdminOnly(owner, repository, _.restrictReleasesToAdmins,
-      "Only administrators can manage releases.",
-      s"CI: release $tag in $owner/$repository rejected for $currentUserName — release management is restricted to administrators")
+      "Only site administrators can manage releases.",
+      s"CI: release $tag in $owner/$repository rejected for $currentUserName — release management is restricted to site administrators")
   }
 
   /**

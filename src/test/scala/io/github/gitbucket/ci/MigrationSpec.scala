@@ -42,7 +42,7 @@ class MigrationSpec extends AnyFunSuite {
     }
   }
 
-  test("Migration H2 adds trigger settings, admin restrictions and release metadata with safe defaults") {
+  test("Migration H2 adds release metadata, admin restrictions and trigger settings with safe defaults, and drops retired columns") {
     val conn = DriverManager.getConnection("jdbc:h2:mem:release-migration", "sa", "sa")
     try {
       val classLoader = Thread.currentThread().getContextClassLoader()
@@ -56,16 +56,23 @@ class MigrationSpec extends AnyFunSuite {
       new Solidbase().migrate(conn, classLoader, new H2Database(),
         new Module(plugin.pluginId, plugin.versions.asJava))
       Using.resource(conn.createStatement().executeQuery(
-        "SELECT BUILD_ON_MERGE_ONLY, BUILD_ON_RELEASE, RESTRICT_RELEASES_TO_ADMINS, RESTRICT_PR_CLOSE_TO_ADMINS, " +
-        "SKIP_BRANCH_PUSH_BUILDS, RESTRICT_BUILD_TRIGGERS_TO_ADMINS FROM CI_CONFIG WHERE USER_NAME = 'root'")) { rs =>
+        "SELECT BUILD_ON_RELEASE, RESTRICT_RELEASES_TO_ADMINS, SKIP_BRANCH_PUSH_BUILDS, " +
+        "RESTRICT_BUILD_TRIGGERS_TO_ADMINS FROM CI_CONFIG WHERE USER_NAME = 'root'")) { rs =>
         assert(rs.next())
-        assert(!rs.getBoolean("BUILD_ON_MERGE_ONLY"))
         assert(!rs.getBoolean("BUILD_ON_RELEASE"))
         assert(!rs.getBoolean("RESTRICT_RELEASES_TO_ADMINS"))
-        assert(!rs.getBoolean("RESTRICT_PR_CLOSE_TO_ADMINS"))
         assert(!rs.getBoolean("SKIP_BRANCH_PUSH_BUILDS"))
         assert(!rs.getBoolean("RESTRICT_BUILD_TRIGGERS_TO_ADMINS"))
       }
+      val columns = Using.resource(conn.getMetaData.getColumns(null, null, "CI_CONFIG", null)) { rs =>
+        val names = scala.collection.mutable.Set.empty[String]
+        while(rs.next()){
+          names += rs.getString("COLUMN_NAME").toUpperCase
+        }
+        names.toSet
+      }
+      assert(!columns.contains("BUILD_ON_MERGE_ONLY"))
+      assert(!columns.contains("RESTRICT_PR_CLOSE_TO_ADMINS"))
       Using.resource(conn.createStatement().executeQuery("SELECT RELEASE_TAG, RELEASE_NAME FROM CI_RESULT")) { rs =>
         assert(!rs.next())
       }
