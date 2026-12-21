@@ -62,7 +62,6 @@ Trigger and permission switches are per repository in **Settings → Build** (no
   - this is additive: existing push, PR and merge builds are unchanged.
 
 **Administrator-only actions (site administrators):**
-
 - **Restrict releases to site administrators** — only GitBucket administrators may create, edit or delete releases (and release assets) in the repository; non-admin requests are rejected before any change or build.
 - **Restrict manual and API build triggers to site administrators** — only GitBucket administrators may run or restart builds from the Build page, or trigger/retry builds through the CircleCI-compatible API. Automatic pull request test builds, merged pull request builds and release builds are unaffected.
 
@@ -81,6 +80,23 @@ So the protection model is: **branch protection = tests and who may land code on
 Reopening a pull request queues a fresh build, like opening it.
 
 For the three-place pipeline (fork PR = no auto build, PR open and PR-branch updates = test builds, merged PR = sandpit build, release = production build): leave **Build pull requests from forks** unchecked, tick **Skip direct branch pushes**, tick **Build on release**, enable the site-administrator restrictions you need, and configure **Settings → Branches → Branch protection** on the integration branch (`staging` / `sandpit`): **Protect this branch**, **Require status checks to pass before merging** with context `gitbucket-ci`, optionally **Include administrators**, and **Restrict users for push** to control who can merge. The build file runs the checks when `CI_PULL_REQUEST` is set for a non-integration branch (exit non-zero on failure) and deploys only on the integration branch or a release tag.
+
+### CD plugin release notification (1.13.5)
+
+GitBucket 4.48 has no release hook, so this plugin's `CIReleaseController` handles release routes
+when installed. Since `1.13.5`:
+
+- Release-build queuing was moved to `CIReleaseTrigger`, and `CIReleaseListener` (attribute
+  `gitbucket-ci-release-listener`, method `releaseCreated(owner, repository, tag, name, actor)`) is
+  registered in the ServletContext on initialize/removed on shutdown.
+- Creating a release calls `CIReleaseTrigger` directly and, when present, the CD plugin's optional
+  `gitbucket-cd-release-listener` so CD release-triggered runs fire when CI owns the release routes.
+- Symmetrically, the CD plugin's fallback release controller calls `gitbucket-ci-release-listener`
+  when CD's release route wins, so CI's release build still queues regardless of plugin/JAR load
+  order. Both orders were smoke-tested (CI loaded first and a higher-version CD test JAR loaded
+  first): both CI release build and CD release run fired in each case.
+- No compile-time dependency between the plugins is introduced; listener failures are logged and
+  never break release creation.
 
 ### Faster clone and checkout
 
